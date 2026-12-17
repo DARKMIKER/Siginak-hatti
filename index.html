@@ -753,6 +753,61 @@
     }
     .td-buy:disabled { background: #262e3e; color: #717d94; cursor: not-allowed; }
 
+
+    /* ================= OTOMATİK GÜNCELLEME MODALI ================= */
+    #updateModal {
+      z-index: 60;
+    }
+    .upd-dialog {
+      border-color: var(--green);
+      box-shadow: 0 0 32px rgba(46, 230, 122, 0.32);
+    }
+    .upd-dialog h2 {
+      color: var(--green);
+      font-size: 19px;
+      margin-bottom: 8px;
+    }
+    .upd-ver-pill {
+      display: inline-block;
+      background: rgba(46, 230, 122, 0.14);
+      border: 1px solid rgba(46, 230, 122, 0.45);
+      color: var(--green);
+      font-family: monospace;
+      font-size: 12px;
+      font-weight: 900;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .upd-notes {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      color: var(--text);
+      line-height: 1.45;
+      margin-bottom: 14px;
+      text-align: left;
+      white-space: pre-line;
+    }
+    .upd-apply-btn {
+      width: 100%;
+      border: none;
+      border-radius: 11px;
+      padding: 13px;
+      font-size: 14px;
+      font-weight: 900;
+      color: #06140c;
+      background: linear-gradient(135deg, #2ee67a, #16a34a);
+      box-shadow: 0 4px 16px rgba(46, 230, 122, 0.35);
+      cursor: pointer;
+    }
+    .upd-apply-btn:disabled {
+      opacity: 0.7;
+      cursor: wait;
+    }
+
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
     @keyframes revealPop {
       0% { transform: scale(0.6); box-shadow: 0 0 0 0 rgba(46,230,122,0.9); }
@@ -771,7 +826,7 @@
           <span class="ver-badge">v1.0.0</span>
         </div>
         <div class="menu-stats">
-          <div class="stat-chip dna">🧬 <span id="menuDna">3</span></div>
+          <div class="stat-chip dna">🧬 <span id="menuDna">0</span></div>
           <div class="stat-chip star">⭐ <span id="menuStars">0</span>/30</div>
         </div>
       </div>
@@ -864,7 +919,7 @@
       <div class="tree-header">
         <div class="tree-title">🌳 KÖK GELİŞİM AĞACI</div>
         <div class="tree-hdr-right">
-          <div class="stat-chip dna">🧬 <span id="treeDna">3</span></div>
+          <div class="stat-chip dna">🧬 <span id="treeDna">0</span></div>
           <button class="mini-btn" id="resetTreeBtn">↺ Sıfırla</button>
           <button class="mini-btn" id="closeTreeBtn">✕</button>
         </div>
@@ -894,10 +949,24 @@
     </div>
   </div>
 
+  <!-- ================= OTOMATİK GÜNCELLEME PENCERESİ ================= -->
+  <div class="modal-backdrop" id="updateModal">
+    <div class="dialog upd-dialog">
+      <h2>🚀 YENİ GÜNCELLEME VAR!</h2>
+      <div class="upd-ver-pill" id="updVerPill">v1.0.0 → v1.0.1</div>
+      <div class="upd-notes" id="updNotes">Yeni güncelleme hazır! Değişiklikleri uygulamak için aşağıdaki butona dokun.</div>
+      <div class="dlg-btns">
+        <button class="upd-apply-btn" id="updApplyBtn">⬇️ ŞİMDİ GÜNCELLE</button>
+        <button class="sec-btn" id="updLaterBtn">Sonra Hatırlat</button>
+      </div>
+    </div>
+  </div>
+
   <script>
   (() => {
     // ==================== SABİTLER & KAYIT ====================
-    const SAVE_KEY = "siginak_hatti_save_v100";
+    const APP_VERSION = "1.0.0";
+    const SAVE_KEY = "siginak_hatti_save_zero_v100";
     const WORLD_W = 600;
     const WORLD_H = 820;
     const LEVELS = [{"id": 1, "name": "Otoyol Ablukası", "biome": "highway", "diff": "Kolay", "unlocks": "Makineli + Nişancı", "waves": 8, "startGold": 115, "hpMult": 1.0, "path": [[300, 48], [300, 175], [125, 175], [125, 390], [475, 390], [475, 610], [300, 610], [300, 765]], "pads": [[364, 555], [386, 665], [188, 115], [210, 225], [254, 577], [122, 445], [188, 335], [386, 335], [474, 335], [210, 445], [364, 445], [474, 665], [320, 225]]}, {"id": 2, "name": "Karantina Şehri", "biome": "city", "diff": "Kolay+", "unlocks": "Buzul Tareti", "waves": 9, "startGold": 115, "hpMult": 1.22, "path": [[140, 48], [140, 210], [470, 210], [470, 410], [140, 410], [140, 620], [350, 620], [350, 765]], "pads": [[408, 313], [518, 313], [188, 511], [122, 357], [518, 181], [386, 577], [254, 467], [386, 467], [474, 467], [100, 247], [408, 643], [166, 269], [210, 357]]}, {"id": 3, "name": "Sanayi Bölgesi", "biome": "industrial", "diff": "Normal", "unlocks": "Alev Tareti", "waves": 10, "startGold": 120, "hpMult": 1.48, "path": [[465, 48], [465, 165], [130, 165], [130, 325], [360, 325], [360, 480], [140, 480], [140, 645], [320, 645], [320, 765]], "pads": [[144, 423], [298, 533], [386, 225], [188, 269], [276, 269], [232, 423], [298, 379], [232, 577], [78, 225], [78, 555], [408, 379], [518, 181], [408, 511]]}, {"id": 4, "name": "Radyoaktif Bataklık", "biome": "swamp", "diff": "Normal+", "unlocks": "Topçu Bataryası", "waves": 10, "startGold": 120, "hpMult": 1.78, "path": [[300, 48], [300, 145], [480, 240], [120, 360], [480, 505], [160, 635], [300, 705], [300, 765]], "pads": [[342, 621], [276, 247], [342, 225], [452, 577], [364, 115], [210, 555], [320, 379], [320, 511], [430, 423], [122, 423], [144, 291], [518, 467], [144, 687]]}, {"id": 5, "name": "Kış Üssü", "biome": "snow", "diff": "Zor", "unlocks": "Tesla Bobini", "waves": 11, "startGold": 125, "hpMult": 2.15, "path": [[110, 48], [110, 520], [265, 520], [265, 175], [475, 175], [475, 625], [300, 625], [300, 765]], "pads": [[364, 577], [210, 577], [298, 555], [166, 137], [166, 225], [166, 423], [364, 225], [386, 687], [166, 313], [56, 533], [320, 423], [122, 577], [518, 137]]}, {"id": 6, "name": "Askeri Liman", "biome": "harbor", "diff": "Zor", "unlocks": "Lazer Kulesi", "waves": 12, "startGold": 130, "hpMult": 2.55, "path": [[480, 48], [480, 290], [295, 290], [295, 145], [115, 145], [115, 565], [470, 565], [470, 680], [300, 680], [300, 765]], "pads": [[210, 621], [364, 621], [188, 203], [518, 577], [518, 665], [364, 225], [122, 621], [342, 115], [474, 511], [188, 511], [386, 511], [518, 335], [56, 159]]}, {"id": 7, "name": "Kızıl Çöl", "biome": "desert", "diff": "Çok Zor", "unlocks": "Füze Rampası", "waves": 12, "startGold": 135, "hpMult": 3.05, "path": [[300, 48], [115, 195], [485, 315], [115, 455], [485, 590], [300, 690], [300, 765]], "pads": [[342, 599], [474, 379], [100, 401], [254, 181], [166, 533], [298, 313], [540, 599], [298, 445], [518, 269], [430, 511], [232, 291], [100, 137], [496, 533]]}, {"id": 8, "name": "Terk Edilmiş Metro", "biome": "metro", "diff": "Çok Zor", "unlocks": "Asit Püskürtücü", "waves": 13, "startGold": 135, "hpMult": 3.65, "path": [[145, 48], [145, 175], [460, 175], [460, 315], [145, 315], [145, 465], [460, 465], [460, 615], [260, 615], [260, 765]], "pads": [[496, 357], [122, 225], [210, 225], [386, 379], [518, 225], [188, 533], [518, 533], [408, 247], [408, 533], [276, 555], [364, 665], [210, 379], [78, 379]]}, {"id": 9, "name": "Nükleer Santral", "biome": "nuclear", "diff": "Uzman", "unlocks": "Plazma Topu", "waves": 14, "startGold": 140, "hpMult": 4.35, "path": [[300, 48], [300, 140], [110, 140], [110, 395], [300, 395], [300, 255], [490, 255], [490, 585], [180, 585], [180, 690], [300, 690], [300, 765]], "pads": [[210, 203], [342, 181], [364, 313], [122, 599], [342, 643], [188, 335], [210, 445], [56, 401], [56, 137], [56, 225], [56, 313], [430, 643], [122, 687]]}, {"id": 10, "name": "Son Kale", "biome": "fortress", "diff": "Efsanevi", "unlocks": "Komuta Radarı", "waves": 15, "startGold": 145, "hpMult": 5.2, "path": [[300, 48], [110, 145], [110, 290], [490, 290], [490, 445], [110, 445], [110, 610], [465, 610], [300, 705], [300, 765]], "pads": [[474, 555], [78, 335], [210, 665], [166, 181], [144, 379], [166, 511], [408, 511], [342, 555], [56, 203], [56, 511], [430, 357], [540, 357], [100, 665]]}];
@@ -1047,7 +1116,7 @@
       const def = {
         unlockedLevel: 1,
         stars: {},
-        dna: 3,
+        dna: 0,
         skin: "crimson",
         autoWave: false,
         soundOn: true,
@@ -2636,10 +2705,124 @@
     renderMenu();
     requestAnimationFrame(loop);
 
-    // PWA Service Worker Kaydı (GitHub Pages'te çevrimdışı + uygulama kurulumu için)
+    // ==================== OTOMATİK GITHUB GÜNCELLEME SİSTEMİ ====================
+    const updateModal = document.getElementById("updateModal");
+    const updVerPill = document.getElementById("updVerPill");
+    const updNotes = document.getElementById("updNotes");
+    const updApplyBtn = document.getElementById("updApplyBtn");
+    const updLaterBtn = document.getElementById("updLaterBtn");
+
+    // Sürüm etiketlerini APP_VERSION ile senkronize et
+    document.querySelectorAll(".ver-badge, .ver-corner").forEach(el => {
+      el.textContent = "v" + APP_VERSION;
+    });
+
+    // Güncelleme sonrası URL'deki ?upd=... parametresini temizle
+    try {
+      if (location.search.includes("upd=")) {
+        history.replaceState(null, "", location.pathname + location.hash);
+      }
+    } catch (_) {}
+
+    let lastUpdateCheck = 0;
+    let pendingRemoteVersion = null;
+    let updateDismissed = false;
+
+    function showUpdateModal(newVer, notes) {
+      if (updateDismissed && pendingRemoteVersion === newVer) return;
+      pendingRemoteVersion = newVer;
+      updVerPill.textContent = newVer === "Yeni Sürüm"
+        ? `v${APP_VERSION} → Yeni Sürüm`
+        : `v${APP_VERSION} → v${newVer}`;
+      updNotes.textContent = notes || "Oyuna yeni güncelleme geldi! Değişiklikleri hemen aktarmak için güncelle butonuna dokun.";
+      updApplyBtn.disabled = false;
+      updApplyBtn.textContent = "⬇️ ŞİMDİ GÜNCELLE";
+      updateModal.classList.add("open");
+    }
+
+    async function checkForUpdates(force = false) {
+      const now = Date.now();
+      if (!force && now - lastUpdateCheck < 20000) return;
+      lastUpdateCheck = now;
+      if (location.protocol !== "http:" && location.protocol !== "https:") return;
+
+      try {
+        const res = await fetch(`./version.json?t=${now}`, { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          const remoteVer = data && data.version ? String(data.version).trim() : "";
+          if (remoteVer && remoteVer !== APP_VERSION) {
+            showUpdateModal(remoteVer, data.notes || "");
+            return;
+          }
+        }
+      } catch (_) {
+        // Çevrimdışıysa sessizce devam et
+      }
+
+      if ("serviceWorker" in navigator) {
+        try {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg) reg.update().catch(() => {});
+        } catch (_) {}
+      }
+    }
+
+    async function applyUpdate() {
+      updApplyBtn.disabled = true;
+      updApplyBtn.textContent = "⏳ Güncelleme aktarılıyor...";
+      try {
+        if ("caches" in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+        if ("serviceWorker" in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          for (const reg of regs) {
+            if (reg.waiting) {
+              try { reg.waiting.postMessage({ type: "SKIP_WAITING" }); } catch (_) {}
+            }
+            await reg.unregister().catch(() => {});
+          }
+        }
+      } catch (_) {}
+      const tag = encodeURIComponent(pendingRemoteVersion || String(Date.now()));
+      location.replace(`${location.pathname}?upd=${tag}`);
+    }
+
+    updApplyBtn.addEventListener("click", applyUpdate);
+    updLaterBtn.addEventListener("click", () => {
+      updateDismissed = true;
+      updateModal.classList.remove("open");
+    });
+
+    // Uygulama açıldığında, ön plana gelince, internet gelince ve 3 dakikada bir kontrol et
+    setTimeout(() => checkForUpdates(true), 1000);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") checkForUpdates(false);
+    });
+    window.addEventListener("online", () => checkForUpdates(true));
+    setInterval(() => checkForUpdates(false), 180000);
+
+    // PWA Service Worker Kaydı (güncelleme yakalama destekli)
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
+        navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })
+          .then((reg) => {
+            if (reg.waiting && navigator.serviceWorker.controller) {
+              checkForUpdates(true);
+            }
+            reg.addEventListener("updatefound", () => {
+              const nw = reg.installing;
+              if (!nw) return;
+              nw.addEventListener("statechange", () => {
+                if (nw.state === "installed" && navigator.serviceWorker.controller) {
+                  checkForUpdates(true);
+                }
+              });
+            });
+          })
+          .catch(() => {});
       });
     }
   })();

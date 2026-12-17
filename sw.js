@@ -1,4 +1,4 @@
-const CACHE_NAME = "siginak-hatti-cache-v102";
+const CACHE_NAME = "siginak-hatti-cache-v120";
 const STATIC_ASSETS = ["./manifest.json", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
@@ -42,17 +42,14 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
 
-  // Sadece kendi kaynağımızdaki istekleri yönet
   if (url.origin !== self.location.origin) return;
 
-  // version.json ve sw.js asla önbellekten dönmez, her zaman canlı okunur
   if (url.pathname.endsWith("/version.json") || url.pathname === "version.json" ||
       url.pathname.endsWith("/sw.js") || url.pathname === "sw.js") {
     e.respondWith(fetch(e.request, { cache: "no-store" }));
     return;
   }
 
-  // HTML / sayfa açılışları: HTTP disk önbelleğini atlayıp doğrudan GitHub'dan çek
   const isHtmlNav =
     e.request.mode === "navigate" ||
     url.pathname.endsWith("/") ||
@@ -80,7 +77,6 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
-  // Diğer statik dosyalar (ikon, manifest): önce internet, yoksa önbellek
   e.respondWith(
     fetch(e.request)
       .then((res) => {

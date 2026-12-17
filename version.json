@@ -1,4 +1,4 @@
 {
-  "version": "1.0.2",
-  "notes": "Tekrarlayan güncelleme uyarısı sorunu düzeltildi. Sürüm kontrolü ve önbellek yenileme iyileştirildi."
+  "version": "1.2.0",
+  "notes": "Gelişim Ağacı 42 köke genişletildi! Artık tüm 12 yeni taret bölüm yerine Gelişim Ağacı'ndan keşfedilip açılıyor; 5 yeni taktik kök eklendi."
 }

@@ -1,17 +1,24 @@
-const CACHE_NAME = "siginak-hatti-cache-v101";
-const ASSETS = ["./", "./index.html", "./manifest.json", "./icon-512.png"];
+const CACHE_NAME = "siginak-hatti-cache-v102";
+const STATIC_ASSETS = ["./manifest.json", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(
-    caches.open(CACHE_NAME).then((c) =>
-      Promise.all(
-        ASSETS.map((url) =>
+    caches.open(CACHE_NAME).then(async (c) => {
+      try {
+        const htmlRes = await fetch("./index.html", { cache: "no-store" });
+        if (htmlRes && htmlRes.ok) {
+          await c.put("./index.html", htmlRes.clone());
+          await c.put("./", htmlRes);
+        }
+      } catch (_) {}
+      await Promise.all(
+        STATIC_ASSETS.map((url) =>
           fetch(url, { cache: "no-store" })
-            .then((res) => (res.ok ? c.put(url, res) : null))
+            .then((res) => (res && res.ok ? c.put(url, res) : null))
             .catch(() => null)
         )
-      )
-    )
+      );
+    })
   );
   self.skipWaiting();
 });
@@ -35,13 +42,45 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
 
-  // version.json asla önbellekten dönmez, her zaman GitHub'dan canlı okunur
-  if (url.pathname.endsWith("/version.json") || url.pathname === "version.json") {
+  // Sadece kendi kaynağımızdaki istekleri yönet
+  if (url.origin !== self.location.origin) return;
+
+  // version.json ve sw.js asla önbellekten dönmez, her zaman canlı okunur
+  if (url.pathname.endsWith("/version.json") || url.pathname === "version.json" ||
+      url.pathname.endsWith("/sw.js") || url.pathname === "sw.js") {
     e.respondWith(fetch(e.request, { cache: "no-store" }));
     return;
   }
 
-  // Önce internet (güncel dosyalar), internet yoksa önbellek
+  // HTML / sayfa açılışları: HTTP disk önbelleğini atlayıp doğrudan GitHub'dan çek
+  const isHtmlNav =
+    e.request.mode === "navigate" ||
+    url.pathname.endsWith("/") ||
+    url.pathname.endsWith("/index.html") ||
+    url.pathname.endsWith(".html");
+
+  if (isHtmlNav) {
+    e.respondWith(
+      fetch(e.request, { cache: "no-store" })
+        .then((res) => {
+          if (res && res.status === 200) {
+            const copy1 = res.clone();
+            const copy2 = res.clone();
+            caches.open(CACHE_NAME).then((c) => {
+              c.put("./index.html", copy1);
+              c.put("./", copy2);
+            });
+          }
+          return res;
+        })
+        .catch(() =>
+          caches.match("./index.html").then((hit) => hit || caches.match("./"))
+        )
+    );
+    return;
+  }
+
+  // Diğer statik dosyalar (ikon, manifest): önce internet, yoksa önbellek
   e.respondWith(
     fetch(e.request)
       .then((res) => {

@@ -846,7 +846,7 @@
       <div class="brand-row">
         <div class="brand-title">
           <h1>SIĞINAK HATTI</h1>
-          <span class="ver-badge">v1.0.1</span>
+          <span class="ver-badge">v1.0.2</span>
         </div>
         <div class="menu-stats">
           <div class="stat-chip dna">🧬 <span id="menuDna">0</span></div>
@@ -885,7 +885,7 @@
 
     <div class="stage-wrap" id="stageWrap">
       <canvas id="gameCanvas"></canvas>
-      <div class="ver-corner">v1.0.1</div>
+      <div class="ver-corner">v1.0.2</div>
       <div id="bossBar">
         <div class="boss-lbl"><span>☠️ MUTANT BOSS</span><span id="bossHpNum">100%</span></div>
         <div class="boss-track"><div id="bossFill"></div></div>
@@ -976,7 +976,7 @@
   <div class="modal-backdrop" id="updateModal">
     <div class="dialog upd-dialog">
       <h2>🚀 YENİ GÜNCELLEME VAR!</h2>
-      <div class="upd-ver-pill" id="updVerPill">v1.0.1 → v1.0.2</div>
+      <div class="upd-ver-pill" id="updVerPill">v1.0.2 → v1.0.3</div>
       <div class="upd-notes" id="updNotes">Yeni güncelleme hazır! Değişiklikleri uygulamak için aşağıdaki butona dokun.</div>
       <div class="dlg-btns">
         <button class="upd-apply-btn" id="updApplyBtn">⬇️ ŞİMDİ GÜNCELLE</button>
@@ -988,7 +988,7 @@
   <script>
   (() => {
     // ==================== SABİTLER & KAYIT ====================
-    const APP_VERSION = "1.0.1";
+    const APP_VERSION = "1.0.2";
     const SAVE_KEY = "siginak_hatti_save_zero_v100";
     const WORLD_W = 600;
     const WORLD_H = 820;
@@ -2710,29 +2710,81 @@
     renderMenu();
     requestAnimationFrame(loop);
 
-    // ==================== OTOMATİK & MANUEL GITHUB GÜNCELLEME SİSTEMİ ====================
+    // ==================== DÖNGÜSÜZ OTOMATİK & MANUEL GÜNCELLEME SİSTEMİ ====================
     const updateModal = document.getElementById("updateModal");
     const updVerPill = document.getElementById("updVerPill");
     const updNotes = document.getElementById("updNotes");
     const updApplyBtn = document.getElementById("updApplyBtn");
     const updLaterBtn = document.getElementById("updLaterBtn");
     const checkUpdateBtn = document.getElementById("checkUpdateBtn");
+    const UPD_STATE_KEY = "siginak_hatti_upd_state_v1";
 
     // Sürüm etiketlerini APP_VERSION ile senkronize et
     document.querySelectorAll(".ver-badge, .ver-corner").forEach(el => {
       el.textContent = "v" + APP_VERSION;
     });
 
-    // Güncelleme sonrası URL'deki ?upd=... parametresini temizle
+    // Güncelleme sonrası URL'deki ?upd=... ve ?t=... parametrelerini temizle
     try {
-      if (location.search.includes("upd=")) {
-        history.replaceState(null, "", location.pathname + location.hash);
+      if (location.search.includes("upd=") || location.search.includes("t=")) {
+        const cleanUrl = new URL(location.href);
+        cleanUrl.searchParams.delete("upd");
+        cleanUrl.searchParams.delete("t");
+        const qs = cleanUrl.searchParams.toString();
+        history.replaceState(null, "", cleanUrl.pathname + (qs ? "?" + qs : "") + cleanUrl.hash);
       }
     } catch (_) {}
 
+    function parseVersionParts(verStr) {
+      if (!verStr) return null;
+      const cleaned = String(verStr).trim().replace(/^v/i, "");
+      if (!cleaned || !/^\d+(\.\d+)*$/.test(cleaned)) return null;
+      return cleaned.split(".").map(p => parseInt(p, 10));
+    }
+
+    // Sadece remote > local ise true döner (aynı veya eski sürümlerde asla açılmaz!)
+    function isNewerVersion(remoteVer, localVer) {
+      const r = parseVersionParts(remoteVer);
+      const l = parseVersionParts(localVer);
+      if (!r || !l) return false;
+      const maxLen = Math.max(r.length, l.length);
+      for (let i = 0; i < maxLen; i++) {
+        const rv = r[i] || 0;
+        const lv = l[i] || 0;
+        if (rv > lv) return true;
+        if (rv < lv) return false;
+      }
+      return false;
+    }
+
+    function readUpdState() {
+      try {
+        const raw = localStorage.getItem(UPD_STATE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (_) { return {}; }
+    }
+
+    function writeUpdState(next) {
+      try { localStorage.setItem(UPD_STATE_KEY, JSON.stringify(next)); } catch (_) {}
+    }
+
+    // Güncelleme tamamlandıysa eski bastırma/erteleme kayıtlarını temizle
+    (function cleanupCompletedUpdateState() {
+      const st = readUpdState();
+      let changed = false;
+      if (st.dismissedVer && !isNewerVersion(st.dismissedVer, APP_VERSION)) {
+        delete st.dismissedVer; delete st.dismissedAt; changed = true;
+      }
+      if (st.triedVer && !isNewerVersion(st.triedVer, APP_VERSION)) {
+        delete st.triedVer; delete st.triedAt; changed = true;
+      }
+      if (changed) writeUpdState(st);
+    })();
+
     let lastUpdateCheck = 0;
+    let checkingUpdates = false;
     let pendingRemoteVersion = null;
-    let updateDismissed = false;
+    let pendingRemoteNotes = "";
     let checkBtnTimer = null;
 
     function setCheckBtnState(text, cls = "", disabled = false, autoResetMs = 0) {
@@ -2752,45 +2804,62 @@
       }
     }
 
-    function showUpdateModal(newVer, notes, ignoreDismiss = false) {
-      if (!ignoreDismiss && updateDismissed && pendingRemoteVersion === newVer) return;
+    function showUpdateModal(newVer, notes, manualOpen = false) {
+      if (!isNewerVersion(newVer, APP_VERSION)) return false;
+
+      if (!manualOpen) {
+        const st = readUpdState();
+        // Kullanıcı "Sonra Hatırlat" dediyse aynı sürüm için uygulamayı her açtığında tekrar sorma
+        if (st.dismissedVer === newVer) return false;
+        // Kullanıcı az önce güncellemeyi denediyse (10 dk içinde) sonsuz döngüye girme
+        if (st.triedVer === newVer && st.triedAt && (Date.now() - st.triedAt < 600000)) {
+          setCheckBtnState(`ℹ️ v${newVer} bekleniyor (Denetle)`, "warn", false, 0);
+          return false;
+        }
+      }
+
       pendingRemoteVersion = newVer;
-      updVerPill.textContent = newVer === "Yeni Sürüm"
-        ? `v${APP_VERSION} → Yeni Sürüm`
-        : `v${APP_VERSION} → v${newVer}`;
-      updNotes.textContent = notes || "Oyuna yeni güncelleme geldi! Değişiklikleri hemen aktarmak için güncelle butonuna dokun.";
+      pendingRemoteNotes = notes || "Oyuna yeni güncelleme geldi! Değişiklikleri hemen aktarmak için güncelle butonuna dokun.";
+      updVerPill.textContent = `v${APP_VERSION} → v${newVer}`;
+      updNotes.textContent = pendingRemoteNotes;
       updApplyBtn.disabled = false;
       updApplyBtn.textContent = "⬇️ ŞİMDİ GÜNCELLE";
       updateModal.classList.add("open");
+      return true;
     }
 
     async function checkForUpdates(force = false, manual = false) {
       const now = Date.now();
-      if (!force && !manual && now - lastUpdateCheck < 20000) return;
+      if (checkingUpdates) return;
+      if (!force && !manual && now - lastUpdateCheck < 25000) return;
       lastUpdateCheck = now;
+      checkingUpdates = true;
 
       if (manual) {
         initAudio();
         setCheckBtnState("⏳ Denetleniyor...", "", true, 0);
       }
 
-      if (location.protocol !== "http:" && location.protocol !== "https:") {
-        if (manual) {
-          setCheckBtnState("ℹ️ Canlı denetim GitHub Pages'te çalışır", "warn", false, 3500);
-        }
-        return;
-      }
-
       try {
+        if (location.protocol !== "http:" && location.protocol !== "https:") {
+          if (manual) {
+            setCheckBtnState("ℹ️ Canlı denetim GitHub Pages'te çalışır", "warn", false, 3500);
+          }
+          return;
+        }
+
         const res = await fetch(`./version.json?t=${now}`, { cache: "no-store" });
         if (res.ok) {
           const data = await res.json();
-          const remoteVer = data && data.version ? String(data.version).trim() : "";
-          if (remoteVer && remoteVer !== APP_VERSION) {
-            showUpdateModal(remoteVer, data.notes || "", manual);
+          const remoteVer = data && data.version ? String(data.version).trim().replace(/^v/i, "") : "";
+          if (remoteVer && isNewerVersion(remoteVer, APP_VERSION)) {
+            const shown = showUpdateModal(remoteVer, data.notes || "", manual);
             if (manual) {
               beep(440, 740, 0.16, "triangle", 0.06);
               setCheckBtnState(`🚀 Yeni sürüm var: v${remoteVer}`, "ok", false, 3500);
+            } else if (!shown) {
+              // Daha önce ertelendiyse veya beklemedeyse rahatsız etme
+              return;
             }
             return;
           }
@@ -2801,40 +2870,91 @@
         } else if (manual) {
           setCheckBtnState("⚠️ Sürüm dosyası okunamadı", "warn", false, 3500);
         }
+
+        if ("serviceWorker" in navigator) {
+          try {
+            const reg = await navigator.serviceWorker.getRegistration();
+            if (reg) reg.update().catch(() => {});
+          } catch (_) {}
+        }
       } catch (_) {
         if (manual) {
           setCheckBtnState("⚠️ Bağlantı yok, kontrol edilemedi", "warn", false, 3500);
         }
-      }
-
-      if ("serviceWorker" in navigator) {
-        try {
-          const reg = await navigator.serviceWorker.getRegistration();
-          if (reg) reg.update().catch(() => {});
-        } catch (_) {}
+      } finally {
+        checkingUpdates = false;
       }
     }
 
     async function applyUpdate() {
       updApplyBtn.disabled = true;
-      updApplyBtn.textContent = "⏳ Güncelleme aktarılıyor...";
+      updApplyBtn.textContent = "⏳ Yeni sürüm doğrulanıyor...";
+
+      const targetVer = pendingRemoteVersion || "";
+      const cacheBust = Date.now();
+
       try {
+        // 1. Önce GitHub'daki index.html dosyasının gerçekten yeni sürüm olduğunu doğrula
+        const htmlRes = await fetch(`./index.html?upd=${cacheBust}`, { cache: "no-store" });
+        if (!htmlRes.ok) throw new Error("fetch-failed");
+        const htmlText = await htmlRes.text();
+        const verMatch = htmlText.match(/const\s+APP_VERSION\s*=\s*"([^"]+)"/);
+        const remoteHtmlVer = verMatch ? verMatch[1].trim() : "";
+
+        if (remoteHtmlVer && !isNewerVersion(remoteHtmlVer, APP_VERSION)) {
+          // GitHub Pages henüz index.html'i yenilememiş veya yanlış dosya yüklenmiş: döngüyü önle!
+          const st = readUpdState();
+          st.triedVer = targetVer || remoteHtmlVer;
+          st.triedAt = Date.now();
+          writeUpdState(st);
+          updNotes.textContent = `Sunucudaki index.html dosyası henüz v${remoteHtmlVer} görünüyor (beklenen: v${targetVer || "yeni"}). GitHub'a tüm yeni dosyaları yüklediysen 1-2 dakika bekleyip tekrar dene.`;
+          updApplyBtn.disabled = false;
+          updApplyBtn.textContent = "🔄 Tekrar Dene";
+          setCheckBtnState(`ℹ️ v${targetVer || "yeni"} yayında değil`, "warn", false, 4500);
+          return;
+        }
+
+        // 2. Yeni sürüm doğrulandı — döngü koruma kaydını güncelle
+        const st = readUpdState();
+        st.triedVer = remoteHtmlVer || targetVer;
+        st.triedAt = Date.now();
+        delete st.dismissedVer;
+        delete st.dismissedAt;
+        writeUpdState(st);
+
+        // 3. Eski önbellekleri temizle ve taze HTML'i doğrudan önbelleğe yaz
+        updApplyBtn.textContent = "⏳ Güncelleme aktarılıyor...";
         if ("caches" in window) {
           const keys = await caches.keys();
           await Promise.all(keys.map(k => caches.delete(k)));
+          try {
+            const freshCache = await caches.open("siginak-hatti-cache-v" + (remoteHtmlVer || targetVer).replace(/[^0-9a-zA-Z_-]/g, ""));
+            const headers = new Headers({ "Content-Type": "text/html; charset=utf-8" });
+            await freshCache.put("./index.html", new Response(htmlText, { status: 200, headers }));
+            await freshCache.put("./", new Response(htmlText, { status: 200, headers }));
+          } catch (_) {}
         }
+
+        // 4. Service Worker'ı güncelle ve yeni sürümü zorla yükle
         if ("serviceWorker" in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
           for (const reg of regs) {
             if (reg.waiting) {
               try { reg.waiting.postMessage({ type: "SKIP_WAITING" }); } catch (_) {}
             }
-            await reg.unregister().catch(() => {});
+            try { await reg.update(); } catch (_) {}
           }
         }
-      } catch (_) {}
-      const tag = encodeURIComponent(pendingRemoteVersion || String(Date.now()));
-      location.replace(`${location.pathname}?upd=${tag}`);
+
+        const nextUrl = new URL(location.href);
+        nextUrl.searchParams.set("upd", remoteHtmlVer || targetVer || String(cacheBust));
+        nextUrl.searchParams.set("t", String(cacheBust));
+        location.replace(nextUrl.toString());
+      } catch (_) {
+        updNotes.textContent = "İnternet bağlantısı zayıf veya güncelleme dosyasına ulaşılamadı. Bağlantını kontrol edip tekrar dene.";
+        updApplyBtn.disabled = false;
+        updApplyBtn.textContent = "🔄 Tekrar Dene";
+      }
     }
 
     if (checkUpdateBtn) {
@@ -2842,31 +2962,37 @@
     }
     updApplyBtn.addEventListener("click", applyUpdate);
     updLaterBtn.addEventListener("click", () => {
-      updateDismissed = true;
+      if (pendingRemoteVersion) {
+        const st = readUpdState();
+        st.dismissedVer = pendingRemoteVersion;
+        st.dismissedAt = Date.now();
+        writeUpdState(st);
+      }
       updateModal.classList.remove("open");
     });
 
-    // Uygulama açıldığında, ön plana gelince, internet gelince ve 3 dakikada bir kontrol et
-    setTimeout(() => checkForUpdates(true, false), 1000);
+    // Uygulama açıldığında, ön plana gelince, internet gelince ve 5 dakikada bir kontrol et
+    setTimeout(() => checkForUpdates(true, false), 1200);
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") checkForUpdates(false, false);
     });
     window.addEventListener("online", () => checkForUpdates(true, false));
-    setInterval(() => checkForUpdates(false, false), 180000);
+    setInterval(() => checkForUpdates(false, false), 300000);
 
-    // PWA Service Worker Kaydı (güncelleme yakalama destekli)
+    // PWA Service Worker Kaydı (HTTP önbelleğini atlayan sürüm)
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
         navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })
           .then((reg) => {
             if (reg.waiting && navigator.serviceWorker.controller) {
-              checkForUpdates(true, false);
+              reg.waiting.postMessage({ type: "SKIP_WAITING" });
             }
             reg.addEventListener("updatefound", () => {
               const nw = reg.installing;
               if (!nw) return;
               nw.addEventListener("statechange", () => {
                 if (nw.state === "installed" && navigator.serviceWorker.controller) {
+                  nw.postMessage({ type: "SKIP_WAITING" });
                   checkForUpdates(true, false);
                 }
               });

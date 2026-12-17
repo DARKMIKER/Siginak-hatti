@@ -1,4 +1,4 @@
 {
-  "version": "1.0.1",
-  "notes": "Güncelleme denetleme butonu eklendi. Gelişim Ağacı'ndaki Sıfırla butonu kaldırıldı."
+  "version": "1.0.2",
+  "notes": "Tekrarlayan güncelleme uyarısı sorunu düzeltildi. Sürüm kontrolü ve önbellek yenileme iyileştirildi."
 }

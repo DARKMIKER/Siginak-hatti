@@ -1,0 +1,19 @@
+{
+  "name": "Sığınak Hattı",
+  "short_name": "Sığınak Hattı",
+  "description": "Zombi salgınında 10 bölümlü kule savunma ve organik kök gelişim ağacı oyunu.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090b10",
+  "theme_color": "#090b10",
+  "icons": [
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

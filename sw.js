@@ -1,4 +1,4 @@
-const CACHE_NAME = "siginak-hatti-cache-v100";
+const CACHE_NAME = "siginak-hatti-cache-v101";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {

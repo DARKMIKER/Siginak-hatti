@@ -144,6 +144,29 @@
       background: linear-gradient(135deg, rgba(46,230,122,0.16), rgba(16,24,32,0.95));
     }
     .menu-btn:active { transform: scale(0.97); }
+    .menu-btn.check-upd-btn {
+      width: 100%;
+      padding: 8px 10px;
+      font-size: 12px;
+      border-color: rgba(56, 232, 255, 0.35);
+      background: linear-gradient(135deg, rgba(56, 232, 255, 0.11), rgba(16, 20, 31, 0.95));
+      color: var(--cyan);
+      transition: border-color 0.2s, background 0.2s, color 0.2s;
+    }
+    .menu-btn.check-upd-btn.ok {
+      border-color: rgba(46, 230, 122, 0.55);
+      background: linear-gradient(135deg, rgba(46, 230, 122, 0.16), rgba(16, 24, 32, 0.95));
+      color: var(--green);
+    }
+    .menu-btn.check-upd-btn.warn {
+      border-color: rgba(255, 204, 51, 0.55);
+      background: linear-gradient(135deg, rgba(255, 204, 51, 0.14), rgba(20, 18, 16, 0.95));
+      color: var(--gold);
+    }
+    .menu-btn.check-upd-btn:disabled {
+      opacity: 0.72;
+      cursor: wait;
+    }
 
     .level-scroll {
       flex: 1;
@@ -823,7 +846,7 @@
       <div class="brand-row">
         <div class="brand-title">
           <h1>SIĞINAK HATTI</h1>
-          <span class="ver-badge">v1.0.0</span>
+          <span class="ver-badge">v1.0.1</span>
         </div>
         <div class="menu-stats">
           <div class="stat-chip dna">🧬 <span id="menuDna">0</span></div>
@@ -834,6 +857,7 @@
         <button class="menu-btn tree-btn" id="openTreeBtn">🌳 Gelişim Ağacı</button>
         <button class="menu-btn" id="openSkinBtn">🎨 Kaplamalar</button>
       </div>
+      <button class="menu-btn check-upd-btn" id="checkUpdateBtn">🔄 Güncellemeleri Denetle</button>
     </div>
     <div class="level-scroll">
       <div class="section-label">10 BÖLÜMLÜK HAREKÂT — BÖLÜM SEÇ</div>
@@ -861,7 +885,7 @@
 
     <div class="stage-wrap" id="stageWrap">
       <canvas id="gameCanvas"></canvas>
-      <div class="ver-corner">v1.0.0</div>
+      <div class="ver-corner">v1.0.1</div>
       <div id="bossBar">
         <div class="boss-lbl"><span>☠️ MUTANT BOSS</span><span id="bossHpNum">100%</span></div>
         <div class="boss-track"><div id="bossFill"></div></div>
@@ -920,7 +944,6 @@
         <div class="tree-title">🌳 KÖK GELİŞİM AĞACI</div>
         <div class="tree-hdr-right">
           <div class="stat-chip dna">🧬 <span id="treeDna">0</span></div>
-          <button class="mini-btn" id="resetTreeBtn">↺ Sıfırla</button>
           <button class="mini-btn" id="closeTreeBtn">✕</button>
         </div>
       </div>
@@ -953,7 +976,7 @@
   <div class="modal-backdrop" id="updateModal">
     <div class="dialog upd-dialog">
       <h2>🚀 YENİ GÜNCELLEME VAR!</h2>
-      <div class="upd-ver-pill" id="updVerPill">v1.0.0 → v1.0.1</div>
+      <div class="upd-ver-pill" id="updVerPill">v1.0.1 → v1.0.2</div>
       <div class="upd-notes" id="updNotes">Yeni güncelleme hazır! Değişiklikleri uygulamak için aşağıdaki butona dokun.</div>
       <div class="dlg-btns">
         <button class="upd-apply-btn" id="updApplyBtn">⬇️ ŞİMDİ GÜNCELLE</button>
@@ -965,7 +988,7 @@
   <script>
   (() => {
     // ==================== SABİTLER & KAYIT ====================
-    const APP_VERSION = "1.0.0";
+    const APP_VERSION = "1.0.1";
     const SAVE_KEY = "siginak_hatti_save_zero_v100";
     const WORLD_W = 600;
     const WORLD_H = 820;
@@ -1209,7 +1232,6 @@
 
     const treeModal = document.getElementById("treeModal");
     const treeDna = document.getElementById("treeDna");
-    const resetTreeBtn = document.getElementById("resetTreeBtn");
     const closeTreeBtn = document.getElementById("closeTreeBtn");
     const treeViewport = document.getElementById("treeViewport");
     const treeStage = document.getElementById("treeStage");
@@ -1440,23 +1462,6 @@
         TREE_NODES.forEach(ch => { if (ch.parent === n.id) newlyRevealed.add(ch.id); });
       }
       beep(380, 780, 0.16, "triangle", 0.06);
-      renderTree();
-      renderMenu();
-    });
-
-    resetTreeBtn.addEventListener("click", () => {
-      let spent = 0;
-      TREE_NODES.forEach(n => {
-        if (n.id === "core") return;
-        const lv = tLv(n.id);
-        for (let i = 0; i < lv; i++) spent += (n.cost + i);
-      });
-      if (spent === 0) return;
-      save.dna += spent;
-      save.tree = { core: 1 };
-      selectedNodeId = "core";
-      newlyRevealed.clear();
-      persist();
       renderTree();
       renderMenu();
     });
@@ -2705,12 +2710,13 @@
     renderMenu();
     requestAnimationFrame(loop);
 
-    // ==================== OTOMATİK GITHUB GÜNCELLEME SİSTEMİ ====================
+    // ==================== OTOMATİK & MANUEL GITHUB GÜNCELLEME SİSTEMİ ====================
     const updateModal = document.getElementById("updateModal");
     const updVerPill = document.getElementById("updVerPill");
     const updNotes = document.getElementById("updNotes");
     const updApplyBtn = document.getElementById("updApplyBtn");
     const updLaterBtn = document.getElementById("updLaterBtn");
+    const checkUpdateBtn = document.getElementById("checkUpdateBtn");
 
     // Sürüm etiketlerini APP_VERSION ile senkronize et
     document.querySelectorAll(".ver-badge, .ver-corner").forEach(el => {
@@ -2727,9 +2733,27 @@
     let lastUpdateCheck = 0;
     let pendingRemoteVersion = null;
     let updateDismissed = false;
+    let checkBtnTimer = null;
 
-    function showUpdateModal(newVer, notes) {
-      if (updateDismissed && pendingRemoteVersion === newVer) return;
+    function setCheckBtnState(text, cls = "", disabled = false, autoResetMs = 0) {
+      if (!checkUpdateBtn) return;
+      if (checkBtnTimer) { clearTimeout(checkBtnTimer); checkBtnTimer = null; }
+      checkUpdateBtn.textContent = text;
+      checkUpdateBtn.classList.remove("ok", "warn");
+      if (cls) checkUpdateBtn.classList.add(cls);
+      checkUpdateBtn.disabled = disabled;
+      if (autoResetMs > 0) {
+        checkBtnTimer = setTimeout(() => {
+          checkUpdateBtn.textContent = "🔄 Güncellemeleri Denetle";
+          checkUpdateBtn.classList.remove("ok", "warn");
+          checkUpdateBtn.disabled = false;
+          checkBtnTimer = null;
+        }, autoResetMs);
+      }
+    }
+
+    function showUpdateModal(newVer, notes, ignoreDismiss = false) {
+      if (!ignoreDismiss && updateDismissed && pendingRemoteVersion === newVer) return;
       pendingRemoteVersion = newVer;
       updVerPill.textContent = newVer === "Yeni Sürüm"
         ? `v${APP_VERSION} → Yeni Sürüm`
@@ -2740,11 +2764,22 @@
       updateModal.classList.add("open");
     }
 
-    async function checkForUpdates(force = false) {
+    async function checkForUpdates(force = false, manual = false) {
       const now = Date.now();
-      if (!force && now - lastUpdateCheck < 20000) return;
+      if (!force && !manual && now - lastUpdateCheck < 20000) return;
       lastUpdateCheck = now;
-      if (location.protocol !== "http:" && location.protocol !== "https:") return;
+
+      if (manual) {
+        initAudio();
+        setCheckBtnState("⏳ Denetleniyor...", "", true, 0);
+      }
+
+      if (location.protocol !== "http:" && location.protocol !== "https:") {
+        if (manual) {
+          setCheckBtnState("ℹ️ Canlı denetim GitHub Pages'te çalışır", "warn", false, 3500);
+        }
+        return;
+      }
 
       try {
         const res = await fetch(`./version.json?t=${now}`, { cache: "no-store" });
@@ -2752,12 +2787,24 @@
           const data = await res.json();
           const remoteVer = data && data.version ? String(data.version).trim() : "";
           if (remoteVer && remoteVer !== APP_VERSION) {
-            showUpdateModal(remoteVer, data.notes || "");
+            showUpdateModal(remoteVer, data.notes || "", manual);
+            if (manual) {
+              beep(440, 740, 0.16, "triangle", 0.06);
+              setCheckBtnState(`🚀 Yeni sürüm var: v${remoteVer}`, "ok", false, 3500);
+            }
             return;
           }
+          if (manual) {
+            beep(360, 520, 0.1, "sine", 0.04);
+            setCheckBtnState(`✅ Oyun güncel (v${APP_VERSION})`, "ok", false, 3500);
+          }
+        } else if (manual) {
+          setCheckBtnState("⚠️ Sürüm dosyası okunamadı", "warn", false, 3500);
         }
       } catch (_) {
-        // Çevrimdışıysa sessizce devam et
+        if (manual) {
+          setCheckBtnState("⚠️ Bağlantı yok, kontrol edilemedi", "warn", false, 3500);
+        }
       }
 
       if ("serviceWorker" in navigator) {
@@ -2790,6 +2837,9 @@
       location.replace(`${location.pathname}?upd=${tag}`);
     }
 
+    if (checkUpdateBtn) {
+      checkUpdateBtn.addEventListener("click", () => checkForUpdates(true, true));
+    }
     updApplyBtn.addEventListener("click", applyUpdate);
     updLaterBtn.addEventListener("click", () => {
       updateDismissed = true;
@@ -2797,12 +2847,12 @@
     });
 
     // Uygulama açıldığında, ön plana gelince, internet gelince ve 3 dakikada bir kontrol et
-    setTimeout(() => checkForUpdates(true), 1000);
+    setTimeout(() => checkForUpdates(true, false), 1000);
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") checkForUpdates(false);
+      if (document.visibilityState === "visible") checkForUpdates(false, false);
     });
-    window.addEventListener("online", () => checkForUpdates(true));
-    setInterval(() => checkForUpdates(false), 180000);
+    window.addEventListener("online", () => checkForUpdates(true, false));
+    setInterval(() => checkForUpdates(false, false), 180000);
 
     // PWA Service Worker Kaydı (güncelleme yakalama destekli)
     if ("serviceWorker" in navigator) {
@@ -2810,14 +2860,14 @@
         navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })
           .then((reg) => {
             if (reg.waiting && navigator.serviceWorker.controller) {
-              checkForUpdates(true);
+              checkForUpdates(true, false);
             }
             reg.addEventListener("updatefound", () => {
               const nw = reg.installing;
               if (!nw) return;
               nw.addEventListener("statechange", () => {
                 if (nw.state === "installed" && navigator.serviceWorker.controller) {
-                  checkForUpdates(true);
+                  checkForUpdates(true, false);
                 }
               });
             });
